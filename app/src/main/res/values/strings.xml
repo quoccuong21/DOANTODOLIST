@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Danh sách công việc</string>
+    <string name="add_task">Thêm công việc</string>
+    <string name="edit_task">Sửa công việc</string>
+    <string name="delete">Xóa</string>
+    <string name="save">Lưu</string>
+    <string name="cancel">Hủy</string>
+    <string name="task_name">Tên công việc</string>
+    <string name="task_description">Mô tả (tùy chọn)</string>
+    <string name="priority">Độ ưu tiên</string>
+    <string name="high">Cao</string>
+    <string name="medium">Trung bình</string>
+    <string name="low">Thấp</string>
+    <string name="no_tasks">Không có công việc nào</string>
+    <string name="add_new_task">Thêm công việc mới</string>
+    <string name="task_name_required">Tên công việc là bắt buộc</string>
+    <string name="all_tasks">Tất cả công việc</string>
+    <string name="search">Tìm kiếm...</string>
+</resources>

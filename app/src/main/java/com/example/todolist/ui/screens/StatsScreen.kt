@@ -38,7 +38,7 @@ enum class StatFilter { OVERVIEW, PRODUCTIVITY, TRENDS }
 @Composable
 fun StatsScreen(taskViewModel: TaskViewModel) {
     val tasks by taskViewModel.allTasks.observeAsState(initial = emptyList())
-    val completedTasks = remember { derivedStateOf { tasks.filter { it.isCompleted } } }
+    val completedTasks = remember { derivedStateOf { tasks.filter { it.completed } } }
 
     var selectedTimeFrame by remember { mutableStateOf(TimeFrame.ALL) }
     var selectedFilter by remember { mutableStateOf(StatFilter.OVERVIEW) }
@@ -100,9 +100,9 @@ fun StatsScreen(taskViewModel: TaskViewModel) {
 
 @Composable
 fun TaskStatsModern(filteredTasks: List<Task>) {
-    val completed = filteredTasks.count { it.isCompleted }
+    val completedCount = filteredTasks.count { it.completed }
     val total = filteredTasks.size
-    val progress = if (total > 0) completed.toFloat() / total else 0f
+    val progress = if (total > 0) completedCount.toFloat() / total else 0f
     val avgCompletionTime = calculateAverageCompletionTime(filteredTasks)
 
     val animatedProgress by animateFloatAsState(
@@ -153,13 +153,13 @@ fun TaskStatsModern(filteredTasks: List<Task>) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     StatItemWithIcon(
                         icon = Icons.Default.CheckCircle,
-                        count = completed,
+                        count = completedCount,
                         label = "Đã xong",
                         color = MaterialTheme.colorScheme.primary
                     )
                     StatItemWithIcon(
                         icon = Icons.Default.Pending,
-                        count = filteredTasks.count { !it.isCompleted },
+                        count = filteredTasks.count { !it.completed },
                         label = "Cần làm",
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -401,7 +401,7 @@ fun RecentCompletedTasks(tasks: List<Task>, modifier: Modifier = Modifier) {
 }
 
 fun calculateAverageCompletionTime(tasks: List<Task>): Long {
-    val completedTasks = tasks.filter { it.isCompleted && it.completedDate != null }
+    val completedTasks = tasks.filter { it.completed && it.completedDate != null }
     if (completedTasks.isEmpty()) return 0
     val totalCompletionTime = completedTasks.sumOf { it.completedDate!! - it.createdDate }
     return TimeUnit.MILLISECONDS.toDays(totalCompletionTime / completedTasks.size)

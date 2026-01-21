@@ -44,13 +44,6 @@ class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        AuthManager.init(this)
-
-        // Register a default user for testing if no users exist
-        if (!AuthManager.hasUsers()) {
-            AuthManager.register("testuser", "test@example.com", "Password123@")
-        }
-
         setContent {
             ToDoListTheme {
                 Surface(
@@ -63,9 +56,8 @@ class LoginActivity : ComponentActivity() {
                             startActivity(intent)
                             finish()
                         },
-                        onForgotPassword = { email ->
-                            // In a real app, you'd send a password reset email
-                            AuthManager.resetPassword(email)
+                        onForgotPassword = { email, callback ->
+                            AuthManager.resetPassword(email, callback)
                         }
                     )
                 }
@@ -82,7 +74,7 @@ enum class AuthScreenType {
 @Composable
 fun AuthScreen(
     onLoginSuccess: () -> Unit,
-    onForgotPassword: (String) -> Unit
+    onForgotPassword: (String, (Boolean, String?) -> Unit) -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(AuthScreenType.LOGIN) }
     var showForgotPasswordDialog by remember { mutableStateOf(false) }
@@ -132,7 +124,7 @@ fun AuthScreen(
             ForgotPasswordDialog(
                 onDismiss = { showForgotPasswordDialog = false },
                 onSubmit = { email ->
-                    onForgotPassword(email)
+                    onForgotPassword(email) { _, _ -> }
                     showForgotPasswordDialog = false
                 }
             )
@@ -184,7 +176,7 @@ fun LoginScreen(
     onSwitchToRegister: () -> Unit,
     onForgotPassword: () -> Unit
 ) {
-    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(true) }
     var showPassword by remember { mutableStateOf(false) }
@@ -240,10 +232,10 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it; errorMessage = "" },
-                    label = { Text("Email or Username") },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = "Username") },
+                    value = email,
+                    onValueChange = { email = it; errorMessage = "" },
+                    label = { Text("Email") },
+                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = "Email") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -298,14 +290,16 @@ fun LoginScreen(
 
                 Button(
                     onClick = {
-                        if (username.isNotBlank() && password.isNotBlank()) {
+                        if (email.isNotBlank() && password.isNotBlank()) {
                             isLoading = true
-                            if (AuthManager.login(username, password)) {
-                                onLoginSuccess()
-                            } else {
-                                errorMessage = "Invalid username or password"
+                            AuthManager.login(email, password) { success, error ->
+                                if (success) {
+                                    onLoginSuccess()
+                                } else {
+                                    errorMessage = error ?: "An unknown error occurred"
+                                }
+                                isLoading = false
                             }
-                            isLoading = false
                         } else {
                             errorMessage = "Please fill in all fields"
                         }
@@ -453,4 +447,150 @@ fun ForgotPasswordDialog(
             }
         }
     )
+}
+
+@Composable
+fun RegisterScreen(
+    onRegisterSuccess: () -> Unit,
+    onSwitchToLogin: () -> Unit
+) {
+    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val focusManager = LocalFocusManager.current
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp)
+            .shadow(elevation = 24.dp, shape = RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(32.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            // Header
+            Text(
+                text = "Create Account",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            // Form
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it; errorMessage = "" },
+                    label = { Text("Username") },
+                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = "Username") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                )
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it; errorMessage = "" },
+                    label = { Text("Email") },
+                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = "Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it; errorMessage = "" },
+                    label = { Text("Password") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "Password") },
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                imageVector = if (showPassword) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = if (showPassword) "Hide password" else "Show password"
+                            )
+                        }
+                    },
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it; errorMessage = "" },
+                    label = { Text("Confirm Password") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "Confirm Password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+                )
+
+                if (errorMessage.isNotEmpty()) {
+                    ErrorDisplay(errorMessage = errorMessage)
+                }
+
+                Button(
+                    onClick = {
+                        if (password != confirmPassword) {
+                            errorMessage = "Passwords do not match"
+                            return@Button
+                        }
+                        if (username.isNotBlank() && email.isNotBlank() && password.isNotBlank()) {
+                            isLoading = true
+                            AuthManager.register(username, email, password) { success, error ->
+                                if (success) {
+                                    onRegisterSuccess()
+                                } else {
+                                    errorMessage = error ?: "An unknown error occurred"
+                                }
+                                isLoading = false
+                            }
+                        } else {
+                            errorMessage = "Please fill in all fields"
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isLoading
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    } else {
+                        Text(text = "Register", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            Text(
+                text = "Already have an account? Sign in",
+                modifier = Modifier.clickable(onClick = onSwitchToLogin),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
 }

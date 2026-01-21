@@ -1,7 +1,9 @@
 package com.example.todolist.ui.screens
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Help
@@ -54,6 +55,8 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
     var showThemeDialog by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
 
     val preferences = remember { UserPreferences(context) }
     val themeMode by preferences.themeMode.collectAsState(initial = 0)
@@ -139,8 +142,8 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
                             StatItem(count = tasks.size.toString(), label = "Công việc")
-                            StatItem(count = tasks.count { it.isCompleted }.toString(), label = "Hoàn thành")
-                            StatItem(count = tasks.count { !it.isCompleted }.toString(), label = "Đang làm")
+                            StatItem(count = tasks.count { it.completed }.toString(), label = "Hoàn thành")
+                            StatItem(count = tasks.count { !it.completed }.toString(), label = "Đang làm")
                         }
                     }
                 }
@@ -183,14 +186,14 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
                             icon = Icons.AutoMirrored.Filled.Help,
                             title = "Trợ giúp & Hỗ trợ",
                             subtitle = "Câu hỏi thường gặp",
-                            onClick = { /* TODO */ }
+                            onClick = { showHelpDialog = true }
                         )
                         HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                         PreferenceItem(
                             icon = Icons.Default.Info,
                             title = "Về ứng dụng",
                             subtitle = "Phiên bản 1.0.0",
-                            onClick = { /* TODO */ }
+                            onClick = { showAboutDialog = true }
                         )
                     }
                 }
@@ -226,7 +229,7 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
 
             item {
                 Text(
-                    text = "© 2024 ToDo List App",
+                    text = "© 2026 ToDo List App LEQUOCCUONG",
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -244,15 +247,17 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
             currentProfilePicture = profilePicture,
             onProfilePictureChanged = { scope.launch { preferences.updateProfilePicture(it) } },
             onSave = { newUsername, newEmail ->
-                if (user != null) {
-                    AuthManager.updateUser(user.username, newUsername, newEmail)
-                }
+                AuthManager.updateUser(newUsername, newEmail) { _, _ -> }
             }
         )
     }
 
     if (showChangePasswordDialog) {
-        ChangePasswordDialog(onDismiss = { showChangePasswordDialog = false })
+        ChangePasswordDialog(onDismiss = { showChangePasswordDialog = false }) { newPassword ->
+            AuthManager.changePassword(newPassword) { success, message ->
+                // Handle success or failure
+            }
+        }
     }
 
     if (showDeleteAccountDialog) {
@@ -260,9 +265,13 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
             onDismiss = { showDeleteAccountDialog = false },
             username = user?.username ?: "",
             onDelete = {
-                val intent = Intent(context, LoginActivity::class.java)
-                context.startActivity(intent)
-                (context as? Activity)?.finish()
+                AuthManager.deleteUser { success, _ ->
+                    if (success) {
+                        val intent = Intent(context, LoginActivity::class.java)
+                        context.startActivity(intent)
+                        (context as? Activity)?.finish()
+                    }
+                }
             }
         )
     }
@@ -297,7 +306,53 @@ fun ProfileScreen(taskViewModel: TaskViewModel) {
             onDismiss = { showLogoutDialog = false }
         )
     }
+
+    if (showAboutDialog) {
+        AboutAppDialog(onDismiss = { showAboutDialog = false })
+    }
+
+    if (showHelpDialog) {
+        HelpAndSupportDialog(onDismiss = { showHelpDialog = false }, context = context)
+    }
 }
+
+@Composable
+private fun AboutAppDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Về ứng dụng") },
+        text = { Text("ToDo List App\nPhiên bản 1.0.0\n© 2026 LEQUOCCUONG") },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("OK")
+            }
+        }
+    )
+}
+
+@Composable
+private fun HelpAndSupportDialog(onDismiss: () -> Unit, context: Context) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Trợ giúp & Hỗ trợ") },
+        text = { Text("Nếu bạn có bất kỳ câu hỏi hoặc cần hỗ trợ, vui lòng truy cập trang web của chúng tôi.") },
+        confirmButton = {
+            Button(onClick = {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.yourwebsite.com/help"))
+                context.startActivity(intent)
+                onDismiss()
+            }) {
+                Text("Truy cập")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Hủy")
+            }
+        }
+    )
+}
+
 
 @Composable
 private fun LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -485,7 +540,7 @@ fun EditProfileDialog(
 
 
 @Composable
-fun ChangePasswordDialog(onDismiss: () -> Unit) {
+fun ChangePasswordDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -521,7 +576,7 @@ fun ChangePasswordDialog(onDismiss: () -> Unit) {
                 if (newPassword != confirmPassword) {
                     error = "Mật khẩu mới không khớp."
                 } else {
-                    // Perform password change logic
+                    onConfirm(newPassword)
                     onDismiss()
                 }
             }) {
@@ -548,10 +603,7 @@ fun DeleteAccountDialog(
         text = { Text("Bạn có chắc chắn muốn xóa tài khoản $username không? Thao tác này không thể hoàn tác.") },
         confirmButton = {
             Button(
-                onClick = {
-                    AuthManager.deleteUser(username)
-                    onDelete()
-                },
+                onClick = onDelete,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) {
                 Text("Xóa")
@@ -581,13 +633,19 @@ fun ThemeSelectionDialog(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { onThemeSelected(index); onDismiss() }
+                            .clickable { 
+                                onThemeSelected(index)
+                                onDismiss() 
+                            }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
                             selected = currentTheme == index,
-                            onClick = { onThemeSelected(index); onDismiss() }
+                            onClick = { 
+                                onThemeSelected(index)
+                                onDismiss()
+                            }
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(theme)

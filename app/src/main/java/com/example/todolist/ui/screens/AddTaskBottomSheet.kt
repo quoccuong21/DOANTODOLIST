@@ -207,7 +207,8 @@ fun AddTaskBottomSheet(
                     val currentUser = AuthManager.currentUser
                     if (newTaskTitle.isNotBlank() && currentUser != null) {
                         val newTask = Task(
-                            username = currentUser.username,
+                            userId = currentUser.uid,
+                            username = currentUser.username ?: currentUser.email ?: "",
                             title = newTaskTitle,
                             description = newTaskDescription,
                             priority = selectedPriority,

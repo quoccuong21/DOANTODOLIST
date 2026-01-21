@@ -1,28 +1,56 @@
 package com.example.todolist.data
 
+import android.os.Parcelable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.parcelize.Parcelize
 
-enum class Priority(
-    val color: Color,
-    val icon: ImageVector,
-    val displayName: String
-) {
-    HIGH(Color(0xFFFF5252), Icons.Filled.Whatshot, "Cao"),
-    MEDIUM(Color(0xFFFF9800), Icons.Filled.Timeline, "Trung bình"),
-    LOW(Color(0xFF4CAF50), Icons.Filled.LowPriority, "Thấp")
+@Parcelize
+enum class Priority(val displayName: String) : Parcelable {
+    HIGH("Cao"),
+    MEDIUM("Trung bình"),
+    LOW("Thấp");
+
+    val color: Color
+        get() = when (this) {
+            HIGH -> Color(0xFFFF5252)
+            MEDIUM -> Color(0xFFFF9800)
+            LOW -> Color(0xFF4CAF50)
+        }
+
+    val icon: ImageVector
+        get() = when (this) {
+            HIGH -> Icons.Filled.Whatshot
+            MEDIUM -> Icons.Filled.Timeline
+            LOW -> Icons.Filled.LowPriority
+        }
 }
 
-enum class Category(
-    val color: Color,
-    val icon: ImageVector,
-    val displayName: String
-) {
-    WORK(Color(0xFF2196F3), Icons.Filled.Work, "Công việc"),
-    PERSONAL(Color(0xFF9C27B0), Icons.Filled.Person, "Cá nhân"),
-    SHOPPING(Color(0xFF4CAF50), Icons.Filled.ShoppingCart, "Mua sắm"),
-    HEALTH(Color(0xFFFF5722), Icons.Filled.Favorite, "Sức khỏe"),
-    STUDY(Color(0xFF009688), Icons.Filled.School, "Học tập")
+@Parcelize
+enum class Category(val displayName: String) : Parcelable {
+    WORK("Công việc"),
+    PERSONAL("Cá nhân"),
+    SHOPPING("Mua sắm"),
+    HEALTH("Sức khỏe"),
+    STUDY("Học tập");
+
+    val color: Color
+        get() = when (this) {
+            WORK -> Color(0xFF2196F3)
+            PERSONAL -> Color(0xFF9C27B0)
+            SHOPPING -> Color(0xFF4CAF50)
+            HEALTH -> Color(0xFFFF5722)
+            STUDY -> Color(0xFF009688)
+        }
+
+    val icon: ImageVector
+        get() = when (this) {
+            WORK -> Icons.Filled.Work
+            PERSONAL -> Icons.Filled.Person
+            SHOPPING -> Icons.Filled.ShoppingCart
+            HEALTH -> Icons.Filled.Favorite
+            STUDY -> Icons.Filled.School
+        }
 }

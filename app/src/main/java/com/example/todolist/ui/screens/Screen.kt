@@ -5,6 +5,6 @@ sealed class Screen(val route: String) {
     object Stats : Screen("stats")
     object Profile : Screen("profile")
     object EditTask : Screen("edit_task/{taskId}") {
-        fun createRoute(taskId: Int) = "edit_task/$taskId"
+        fun createRoute(taskId: String) = "edit_task/$taskId"
     }
 }

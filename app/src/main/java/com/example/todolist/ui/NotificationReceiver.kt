@@ -3,18 +3,31 @@ package com.example.todolist.ui
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.util.Log
+import com.example.todolist.data.Task
 
 class NotificationReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val taskId = intent.getIntExtra("task_id", 0)
-        val taskTitle = intent.getStringExtra("task_title") ?: "Task Reminder"
+        Log.e("NOTI_DEBUG", "🔥 NotificationReceiver triggered")
 
-        // Start the sound service
-        val soundIntent = Intent(context, NotificationSoundService::class.java)
-        context.startService(soundIntent)
+        val task = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(NotificationScheduler.EXTRA_TASK, Task::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(NotificationScheduler.EXTRA_TASK)
+        }
 
-        // Show the notification
-        NotificationUtils.showNotification(context, taskId, taskTitle)
+        if (task == null) {
+            Log.e("NOTI_DEBUG", "❌ task is null → abort")
+            return
+        }
+
+        // Hiển thị notification (KHÔNG dùng Service)
+        NotificationScheduler.showInstantNotification(
+            context = context,
+            task = task
+        )
     }
 }

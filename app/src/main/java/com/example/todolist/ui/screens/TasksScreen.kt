@@ -99,7 +99,7 @@ fun TasksScreen(
                         task.description.contains(searchQuery, ignoreCase = true)
                 val matchesCategory = selectedCategory?.let { task.category == it } ?: true
                 val matchesPriority = selectedPriority?.let { task.priority == it } ?: true
-                val matchesCompletion = showCompleted || !task.isCompleted
+                val matchesCompletion = showCompleted || !task.completed
                 val matchesDate = when (selectedDateFilter) {
                     DateFilter.TODAY -> com.example.todolist.utils.DateUtils.isToday(task.dueDate ?: task.createdDate)
                     DateFilter.TOMORROW -> com.example.todolist.utils.DateUtils.isTomorrow(task.dueDate ?: task.createdDate)
@@ -126,10 +126,10 @@ fun TasksScreen(
     val stats by remember(filteredTasks) {
         derivedStateOf {
             val total = filteredTasks.size
-            val completed = filteredTasks.count { it.isCompleted }
-            val pending = total - completed
+            val completedCount = filteredTasks.count { it.completed }
+            val pending = total - completedCount
             val highPriority = filteredTasks.count { it.priority == Priority.HIGH }
-            Triple(completed, pending, highPriority)
+            Triple(completedCount, pending, highPriority)
         }
     }
 
@@ -376,15 +376,15 @@ fun TaskItemModern(
         ) {
             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = task.isCompleted,
-                    onCheckedChange = { onTaskCompletedChange(task.copy(isCompleted = it)) }
+                    checked = task.completed,
+                    onCheckedChange = { onTaskCompletedChange(task.copy(completed = it)) }
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = task.title,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
+                        textDecoration = if (task.completed) TextDecoration.LineThrough else null
                     )
                     if (task.description.isNotBlank()) {
                         Text(
